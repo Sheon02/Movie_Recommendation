@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie Recommendation System</title>
+  <style>
+    :root {
+      --primary: #2c3e50;
+      --secondary: #e74c3c;
+      --accent: #3498db;
+      --light: #ecf0f1;
+      --dark: #2c3e50;
+      --gray: #95a5a6;
+      --success: #2ecc71;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      padding: 20px;
+      min-height: 100vh;
+      color: var(--dark);
+    }
+    
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+    
+    header {
+      background: var(--primary);
+      color: white;
+      padding: 25px;
+      text-align: center;
+    }
+    
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+    
+    .tagline {
+      font-weight: 300;
+      opacity: 0.8;
+      margin-bottom: 20px;
+    }
+    
+    .search-container {
+      background: var(--light);
+      padding: 25px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    input[type="text"] {
+      padding: 14px 20px;
+      border: 2px solid #ddd;
+      border-radius: 50px;
+      font-size: 1rem;
+      width: 350px;
+      transition: all 0.3s;
+    }
+    
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+    }
+    
+    button {
+      padding: 14px 28px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .search-btn {
+      background: var(--accent);
+      color: white;
+    }
+    
+    .search-btn:hover {
+      background: #2980b9;
+      transform: translateY(-2px);
+    }
+    
+    .random-btn {
+      background: var(--secondary);
+      color: white;
+    }
+    
+    .random-btn:hover {
+      background: #c0392b;
+      transform: translateY(-2px);
+    }
+    
+    .results-container {
+      padding: 20px;
+      overflow-x: auto;
+    }
+    
+    .movie-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    
+    .movie-table th {
+      background-color: var(--primary);
+      color: white;
+      text-align: left;
+      padding: 16px;
+      font-weight: 600;
+    }
+    
+    .movie-table tr {
+      border-bottom: 1px solid #ddd;
+    }
+    
+    .movie-table tr:nth-child(even) {
+      background-color: #f9f9f9;
+    }
+    
+    .movie-table tr:hover {
+      background-color: #f1f1f1;
+    }
+    
+    .movie-table td {
+      padding: 16px;
+      vertical-align: top;
+    }
+    
+    .rating {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 20px;
+      font-weight: bold;
+      background: var(--success);
+      color: white;
+    }
+    
+    .no-results {
+      text-align: center;
+      padding: 40px;
+      color: var(--gray);
+      font-size: 1.2rem;
+    }
+    
+    footer {
+      text-align: center;
+      padding: 20px;
+      background: var(--light);
+      color: var(--dark);
+      font-size: 0.9rem;
+    }
+    
+    @media (max-width: 768px) {
+      input[type="text"] {
+        width: 100%;
+      }
+      
+      .search-container {
+        flex-direction: column;
+      }
+      
+      button {
+        width: 100%;
+      }
+      
+      .movie-table {
+        font-size: 0.9rem;
+      }
+      
+      .movie-table th, 
+      .movie-table td {
+        padding: 12px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 Movie Recommendation System</h1>
+      <p class="tagline">Discover your next favorite movie</p>
+    </header>
+    
+    <div class="search-container">
+      <input type="text" id="query" placeholder="Try: comedy 1995, action movie, sci-fi, etc">
+      <button class="search-btn" onclick="getRecommendations()">Search Movies</button>
+      <button class="random-btn" onclick="loadRandom()">Show Random Movies</button>
+    </div>
+    
+    <div class="results-container">
+      <table class="movie-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Genre</th>
+            <th>Year</th>
+            <th>Rating</th>
+          </tr>
+        </thead>
+        <tbody id="results">
+          <!-- Movie data will be inserted here -->
+        </tbody>
+      </table>
+    </div>
+    
+    <footer>
+      <p>Movie Recommendation System &copy; 2023</p>
+    </footer>
+  </div>
+
+  <script>
+    async function getRecommendations() {
+      let query = document.getElementById("query").value;
+      let res = await fetch("/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: query })
+      });
+      let data = await res.json();
+      displayMovies(data);
+    }
+
+    async function loadRandom() {
+      let res = await fetch("/random");
+      let data = await res.json();
+      displayMovies(data);
+    }
+
+    function displayMovies(movies) {
+      let results = document.getElementById("results");
+      results.innerHTML = "";
+      
+      if (movies.length === 0) {
+        results.innerHTML = `<tr><td colspan="4" class="no-results">No movies found. Try a different search.</td></tr>`;
+        return;
+      }
+      
+      movies.forEach(m => {
+        let row = document.createElement("tr");
+        row.innerHTML = `
+          <td><strong>${m.title}</strong></td>
+          <td>${m.genres}</td>
+          <td>${m.year}</td>
+          <td><span class="rating">${m.avg_rating.toFixed(1)}</span></td>
+        `;
+        // Add click event to open Google search for the movie
+        row.addEventListener('click', () => {
+          const searchQuery = encodeURIComponent(m.title + ' movie');
+          window.open(`https://www.google.com/search?q=${searchQuery}`, '_blank');
+        });
+        results.appendChild(row);
+      });
+    }
+
+    // Load random movies on startup
+    loadRandom();
+  </script>
+</body>
+</html>
